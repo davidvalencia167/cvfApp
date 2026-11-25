@@ -10,7 +10,7 @@ import { View, Pressable, StyleSheet, Text, TextInput } from "react-native";
 export default function LoginScreen() {
 
     const router = useRouter();
-    const { signIn } = useAuth();
+    const { signIn, resetPassword } = useAuth();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
@@ -18,13 +18,22 @@ export default function LoginScreen() {
     const [submitting, setSubmitting] = useState(false);
 
 
-    const handleLogin = () => {
+    const handleLogin = async () => {
         if (!email.trim() || !password) { setError('Escribe tu correo y contraseña para continuar.'); return; }
         setSubmitting(true); setError(null);
-        const signInError = signIn(email.trim().toLowerCase(), password);
+        const signInError = await signIn(email.trim().toLowerCase(), password);
         if (signInError) { setError(signInError); setSubmitting(false); return; }
         router.replace('/(tabs)');
   };
+
+    const handleResetPassword = async () => {
+        if (!email.trim()) {
+            setError('Escribe tu correo para recibir el enlace de recuperación.');
+            return;
+        }
+        const resetError = await resetPassword(email.trim().toLowerCase());
+        setError(resetError ?? 'Revisa tu correo para restablecer la contraseña.');
+    };
 
     return(
         <View style={styles.screen}>
@@ -58,6 +67,9 @@ export default function LoginScreen() {
                         {submitting ? 'Comprobando...' : 'Iniciar sesión'}
                     </Text>
                 </Pressable>
+                <Pressable style={styles.resetButton} onPress={handleResetPassword}>
+                    <Text style={styles.resetText}>¿Olvidaste tu contraseña?</Text>
+                </Pressable>
                 <Text style={styles.footer}>
                     ¿Aún no tienes cuenta?
                     <Link href="/register" style={styles.link}>
@@ -85,6 +97,8 @@ const styles = StyleSheet.create({
     buttonText: { color: colors.textOnButton, fontSize: typography.body, fontWeight: '800' },
     pressed: { opacity: 0.78 },
     disabled: { opacity: 0.6 },
+    resetButton: {alignItems: 'center', marginTop: spacing.md},
+    resetText: {color: colors.terracottaLight, fontSize: 13, fontWeight: '700'},
     footer: { color: colors.textSecondary, textAlign: 'center', marginTop: spacing.xl, fontSize: 13 },
     link: { color: colors.terracottaLight, fontWeight: '800' }
     

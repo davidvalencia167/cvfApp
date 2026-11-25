@@ -3,8 +3,9 @@ import { colors, radius, spacing } from "@/constants/theme";
 import { captureLead, checkInAttendee, RoomName } from "@/lib/attendeeApi";
 import { useRouter } from "expo-router"
 import { AlertCircle, ArrowLeft, CheckCircle2, Printer } from "lucide-react-native";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View, Text } from "react-native";
+import { useAuth } from "@/providers/AuthProvider";
 
 
 type ScanMode = RoomName | 'Empresa';
@@ -15,12 +16,19 @@ const COOLDOWN_MS = 2500;
 
 export default function ScanScreen() {
     const router = useRouter();
+    const { profile, loading } = useAuth();
     const [ mode, setMode ] = useState<ScanMode | null>(null);
     const [ companyDraft, setCompanyDraft ] = useState('');
     const [companyName, setCompanyName] = useState<string | null>(null);
     const [outcome, setOutcome] = useState<ScanOutcome | null>(null);
     const [cameraError, setCameraError] = useState<string | null>(null);
     const busyRef = useRef(false);
+
+    useEffect(() => {
+        if (!loading && profile?.role !== 'staff' && profile?.role !== 'admin') {
+            router.replace('/(tabs)/profile');
+        }
+    }, [loading, profile?.role, router]);
 
 
     const chooseMode = (next: ScanMode) =>  {
@@ -66,6 +74,14 @@ export default function ScanScreen() {
     };
 
     const isCompanyPending = mode === 'Empresa' && !companyName;
+
+    if (loading) {
+        return <View style={styles.screen}><Text style={styles.error}>Comprobando permisos…</Text></View>;
+    }
+
+    if (profile?.role !== 'staff' && profile?.role !== 'admin') {
+        return null;
+    }
 
     return(
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">

@@ -1,7 +1,7 @@
 import { colors, radius, spacing, typography } from "@/constants/theme";
 import { registerAttendee } from "@/lib/attendeeApi";
 import { useAuth } from "@/providers/AuthProvider";
-import { Link, useRouter } from "expo-router";
+import { Link, useRouter, type Href } from "expo-router";
 import { ArrowLeft, Check, LockKeyhole, Mail, UserRound } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -17,7 +17,28 @@ export default function RegisterScreen() {
     const [accepted, setAccepted] = useState(false);
     const [message, setMessage] = useState<string | null>(null);
     const [submitting, setSubmitting] = useState(false);
-    const handleRegister = async () => { if (!fullName.trim() || !email.trim() || !password || !confirmation) { setMessage('Completa todos los campos para continuar.'); return; } if (password.length < 6) { setMessage('La contraseña debe tener al menos 6 caracteres.'); return; } if (password !== confirmation) { setMessage('Las contraseñas no coinciden.'); return; } if (!accepted) { setMessage('Acepta los términos y la política de privacidad para continuar.'); return; } setSubmitting(true); setMessage(null); try { const result = await registerAttendee(fullName.trim(), email.trim().toLowerCase()); register(fullName.trim(), email.trim().toLowerCase(), password); router.replace({ pathname: '/badge', params: { token: result.qr_token, emailSent: result.email_sent ? '1' : '0' } }); } catch (err) { setMessage(err instanceof Error ? err.message : 'No pudimos completar tu inscripción.'); setSubmitting(false); } };
+    const handleRegister = async () => {
+        if (!fullName.trim() || !email.trim() || !password || !confirmation) { setMessage('Completa todos los campos para continuar.'); return; }
+        if (password.length < 6) { setMessage('La contraseña debe tener al menos 6 caracteres.'); return; }
+        if (password !== confirmation) { setMessage('Las contraseñas no coinciden.'); return; }
+        if (!accepted) { setMessage('Acepta los términos y la política de privacidad para continuar.'); return; }
+        setSubmitting(true);
+        setMessage(null);
+        try {
+            const normalizedEmail = email.trim().toLowerCase();
+            const authError = await register(fullName.trim(), normalizedEmail, password);
+            if (authError) throw new Error(authError);
+
+            const result = await registerAttendee(fullName.trim(), normalizedEmail);
+            router.replace({
+                pathname: '/badge',
+                params: { token: result.qr_token, emailSent: result.email_sent ? '1' : '0' }
+            });
+        } catch (err) {
+            setMessage(err instanceof Error ? err.message : 'No pudimos completar tu inscripción.');
+            setSubmitting(false);
+        }
+    };
 
     return(
         <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -58,7 +79,13 @@ export default function RegisterScreen() {
 
                 <Pressable style={styles.terms} onPress={() => setAccepted(!accepted)}>
                     <View style={[styles.checkbox, accepted && styles.checkboxActive]}>{accepted && <Check size={14} color={colors.textOnButton}/>}</View>
-                    <Text style={styles.termsText}>Acepto los términos y la política de privacidad.</Text>
+                    <View style={styles.termsCopy}>
+                        <Text style={styles.termsText}>Acepto los </Text>
+                        <Pressable onPress={() => router.push('/legal' as Href)}><Text style={styles.termsLink}>términos</Text></Pressable>
+                        <Text style={styles.termsText}> y la </Text>
+                        <Pressable onPress={() => router.push('/legal' as Href)}><Text style={styles.termsLink}>política de privacidad</Text></Pressable>
+                        <Text style={styles.termsText}>.</Text>
+                    </View>
                 </Pressable>
 
                 <Pressable style={({pressed}) => [styles.button, pressed && styles.pressed, submitting && styles.disabled]} onPress={handleRegister} disabled={submitting}>
@@ -90,6 +117,8 @@ const styles = StyleSheet.create({
     checkbox: {width: 22, height: 22, borderRadius: 6, borderWidth: 1, borderColor: colors.goldDeep, alignItems: 'center', justifyContent: 'center'},
     checkboxActive: {backgroundColor: colors.gold},
     termsText: {flex: 1, color: colors.textSecondary, fontSize: 13, lineHeight: 19},
+    termsCopy: {flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center'},
+    termsLink: {color: colors.terracottaLight, fontSize: 13, lineHeight: 19, fontWeight: '700', textDecorationLine: 'underline'},
     button: {height: 56, borderRadius: radius.md, backgroundColor: colors.terracotta, alignItems: 'center', justifyContent: 'center'},
     buttonText: {color: colors.textOnButton, fontSize: typography.body, fontWeight: '800'},
     pressed: {opacity: 0.78},

@@ -1,19 +1,53 @@
 import { colors, radius, spacing } from "@/constants/theme";
 import { useAuth } from "@/providers/AuthProvider";
-import { useRouter } from "expo-router";
+import { useRouter, type Href } from "expo-router";
 import { AlertCircle, Award, ChevronRight, CreditCard, FileText, LogOut, ScanLine, Settings, UserRound } from "lucide-react-native";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { getMyAttendee } from "@/lib/attendeeApi";
+import { useState } from "react";
 
 
 
-const items: { label: string; description: string; icon: typeof CreditCard; route?: '/scan' }[] = [{ label: 'Mi inscripción', description: 'Consulta tu estado de acceso', icon: CreditCard }, { label: 'Mis certificados', description: 'Disponibles después del evento', icon: Award }, { label: 'Historial de pagos', description: 'Sin movimientos registrados', icon: FileText }, { label: 'Configuración', description: 'Preferencias de tu cuenta', icon: Settings }, { label: 'Control de accesos', description: '  ', icon: ScanLine, route: '/scan' }];
+const allItems: { label: string; description: string; icon: typeof CreditCard; route?: '/scan' | '/report' | '/badge' | '/legal'; staffOnly?: boolean }[] =
+[
+    { label: 'Mi inscripción', description: 'Consulta tu estado de acceso', icon: CreditCard, route: '/badge' },
+    { label: 'Mis certificados', description: 'Disponibles después del evento', icon: Award },
+    { label: 'Historial de pagos', description: 'Sin movimientos registrados', icon: FileText },
+    { label: 'Configuración', description: 'Preferencias de tu cuenta', icon: Settings, route: '/legal' },
+    { label: 'Control de accesos', description: 'Escanea las credenciales QR', icon: ScanLine, route: '/scan', staffOnly: true },
+    { label: 'Reporte de asistencia', description: 'Consulta asistentes e ingresos', icon: FileText, route: '/report', staffOnly: true }
+];
 
 export default function ProfileScreen() {   
 
     const router = useRouter();
     const { session, profile, signOut } = useAuth();
+    const items = allItems.filter((item) => !item.staffOnly || (profile?.role === 'staff' || profile?.role === 'admin'));
     const name = profile?.fullName ?? 'Asistente del congreso';
     const email = profile?.email ?? session?.user.email ?? '';
+    const [credentialError, setCredentialError] = useState<string | null>(null);
+
+    const openItem = async (route?: '/scan' | '/report' | '/badge' | '/legal') => {
+        if (route === '/badge') {
+            try {
+                const result = await getMyAttendee();
+                router.push({ pathname: '/badge', params: { token: result.qr_token } });
+            } catch (error) {
+                setCredentialError(error instanceof Error ? error.message : 'No pudimos abrir tu credencial.');
+            }
+            return;
+        }
+        if (route === '/scan') {
+            router.push('/scan');
+            return;
+        }
+        if (route === '/report') {
+            router.push('/report' as Href);
+        }
+        if (route === '/legal') {
+            router.push('/legal' as Href);
+        }
+    };
 
     return(
         <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -38,10 +72,11 @@ export default function ProfileScreen() {
             </View>
 
             <Text style={styles.sectionTitle}>Tu experiencia</Text>
+            {credentialError && <Text style={styles.error}>{credentialError}</Text>}
             <View style={styles.menu}>
                 {
                     items.map(({label, description, icon: Icon, route}) => 
-                        <Pressable key={label} style={({pressed}) => [styles.menuItem, pressed && styles.pressed]} onPress={route ? () => router.push(route) : undefined}>
+                        <Pressable key={label} style={({pressed}) => [styles.menuItem, pressed && styles.pressed]} onPress={() => openItem(route)}>
                             <View style={styles.menuIcon}>
                                 <Icon size={20} color={colors.terracottaLight}/>
                             </View>

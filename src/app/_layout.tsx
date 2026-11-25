@@ -14,6 +14,9 @@ export default function RootLayout() {
                 <Stack.Screen name="(tabs)"/>
                 <Stack.Screen name="scan"/>
                 <Stack.Screen name="badge"/>
+                <Stack.Screen name="report"/>
+                <Stack.Screen name="speakers"/>
+                <Stack.Screen name="legal"/>
             </Stack>
         </AuthProvider>
     )

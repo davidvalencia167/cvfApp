@@ -1,7 +1,8 @@
 import { colors, radius, shadows, spacing, typography } from "@/constants/theme";
-import { useRouter } from "expo-router";
-import { ArrowUpRight, Bell, CalendarDays, ChevronRight, Clock3, MapPin, Sparkles, Ticket, Video } from "lucide-react-native";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useRouter, type Href } from "expo-router";
+import { congressSponsors } from "@/constants/congress";
+import { Bell, CalendarDays, ChevronRight, Clock3, MapPin, Sparkles, Ticket, Video } from "lucide-react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 
 function SectionTitle({ title, action }: { title: string; action?: string }) {
@@ -73,6 +74,7 @@ export default function HomeScreen() {
             <SectionTitle title="Accesos rápidos"/>
             <View style={styles.quickGrid}>
                 <QuickAction icon={ <CalendarDays size={21} color={colors.terracottaLight}/> } label="Mi agenda" onPress={() => router.push('/(tabs)/agenda')}/>
+                <QuickAction icon={ <Sparkles size={21} color={colors.terracottaLight}/> } label="Ponentes" onPress={() => router.push('/speakers' as Href)}/>
                 <QuickAction icon={ <Video size={21} color={colors.terracottaLight}/> } label="Transmisiones" onPress={() => router.push('/(tabs)/live')}/>
                 <QuickAction icon={ <Ticket size={21} color={colors.terracottaLight}/> } label="Inscripción"/>
                 <QuickAction icon={ <Sparkles size={21} color={colors.terracottaLight}/> } label="Certificados"/>
@@ -81,10 +83,17 @@ export default function HomeScreen() {
             <View style={styles.sponsorSection}>
                 <Text style={styles.sponsorEyebrow}>ALIANZAS QUE INSPIRAN</Text>
                 <Text style={styles.sponsorTitle}>Patrocinadores</Text>
-                <Text style={styles.sponsorBody}>Espacio reservado para las marcas que apoyan la educación veterinaria.</Text>
-                <View style={styles.sponsorPlaceholder}>
-                    <Text style={styles.sponsorPlaceholderText}>LOGOTIPO DISPONIBLE</Text>
-                    <ArrowUpRight size={17} color={colors.sponsorTertiary}/>
+                <Text style={styles.sponsorBody}>Marcas que apoyan la educación veterinaria felina.</Text>
+                <View style={styles.sponsorGrid}>
+                    {congressSponsors.map((sponsor) => (
+                        <View key={sponsor.id} style={styles.sponsorLogoCard}>
+                            {sponsor.image ? (
+                                <Image source={sponsor.image} style={styles.sponsorLogo} resizeMode="contain" />
+                            ) : (
+                                <Text style={styles.sponsorNameFallback}>{sponsor.name}</Text>
+                            )}
+                        </View>
+                    ))}
                 </View>
             </View>
         </ScrollView>
@@ -139,8 +148,10 @@ const styles = StyleSheet.create({
     sponsorEyebrow: { color: colors.sponsorTertiary, fontSize: 10, letterSpacing: 1.3, fontWeight: '800' },
     sponsorTitle: { color: colors.sponsorText, fontSize: 22, fontWeight: '700', marginTop: 6 },
     sponsorBody: { color: colors.sponsorSecondary, fontSize: 13, lineHeight: 19, marginTop: 6 },
-    sponsorPlaceholder: { borderWidth: 1, borderStyle: 'dashed', borderColor: colors.sponsorBorder, borderRadius: radius.sm, padding: spacing.md, marginTop: spacing.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    sponsorPlaceholderText: { color: colors.sponsorTertiary, fontSize: 10, fontWeight: '800', letterSpacing: 1 },
+    sponsorGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: spacing.md },
+    sponsorLogoCard: { width: '31%', height: 92, borderWidth: 1, borderColor: colors.sponsorBorder, borderRadius: radius.sm, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', padding: 8 },
+    sponsorLogo: { width: '100%', height: '100%' },
+    sponsorNameFallback: { color: colors.sponsorText, fontSize: 12, fontWeight: '800', textAlign: 'center' },
     disclaimer: { color: '#806F63', textAlign: 'center', fontSize: 10, lineHeight: 16, marginTop: spacing.lg },
     pressed: { opacity: 0.78, transform: [{ scale: 0.99 }] },
 });
