@@ -25,10 +25,17 @@ export default function ScanScreen() {
     const busyRef = useRef(false);
 
     useEffect(() => {
-        if (!loading && profile?.role !== 'staff' && profile?.role !== 'admin') {
+        if (!loading && !['staff', 'admin', 'sponsor'].includes(profile?.role ?? '')) {
             router.replace('/(tabs)/profile');
         }
-    }, [loading, profile?.role, router]);
+        if (!loading && profile?.role === 'sponsor' && profile.companyName) {
+            const timer = setTimeout(() => {
+                setCompanyName(profile.companyName);
+                setMode('Empresa');
+            }, 0);
+            return () => clearTimeout(timer);
+        }
+    }, [loading, profile?.role, profile?.companyName, router]);
 
 
     const chooseMode = (next: ScanMode) =>  {
@@ -56,7 +63,7 @@ export default function ScanScreen() {
         try {
         if (mode === 'Empresa') {
             if (!companyName) return;
-            const result = await captureLead(token, companyName);
+            const result = await captureLead(token, profile?.role === 'sponsor' ? undefined : companyName ?? undefined);
             setOutcome(result.status === 'captured'
             ? { tone: 'success', title: result.full_name, detail: `Contacto guardado para ${result.company_name}.`, token }
             : { tone: 'warning', title: result.full_name, detail: `Ya estaba guardado para ${result.company_name}.`, token });
@@ -79,7 +86,7 @@ export default function ScanScreen() {
         return <View style={styles.screen}><Text style={styles.error}>Comprobando permisos…</Text></View>;
     }
 
-    if (profile?.role !== 'staff' && profile?.role !== 'admin') {
+    if (!['staff', 'admin', 'sponsor'].includes(profile?.role ?? '')) {
         return null;
     }
 
@@ -97,7 +104,7 @@ export default function ScanScreen() {
 
       {!mode && (
         <View style={styles.modes}>
-          {MODES.map((item) => (
+          {(profile?.role === 'sponsor' ? ['Empresa'] as ScanMode[] : MODES).map((item) => (
             <Pressable key={item} style={({ pressed }) => [styles.modeButton, pressed && styles.pressed]} onPress={() => chooseMode(item)}>
               <Text style={styles.modeText}>{item === 'Empresa' ? 'Empresa (captar contacto)' : item}</Text>
             </Pressable>

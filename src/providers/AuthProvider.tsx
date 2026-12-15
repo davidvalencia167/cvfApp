@@ -2,7 +2,14 @@ import type { Session } from '@supabase/supabase-js';
 import { PropsWithChildren, createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 
-export type Profile = { id: string; fullName: string; email: string; role: 'attendee' | 'staff' | 'admin' };
+export type Profile = {
+  id: string;
+  fullName: string;
+  email: string;
+  role: 'attendee' | 'staff' | 'admin' | 'sponsor';
+  companyId: string | null;
+  companyName: string | null;
+};
 
 type AuthContextValue = {
   session: Session | null;
@@ -10,7 +17,8 @@ type AuthContextValue = {
   loading: boolean;
   savedIds: string[];
   register: (fullName: string, email: string, password: string) => Promise<string | null>;
-  signIn: (email: string, password: string) => Promise<string | null>;
+  registerSponsor: (fullName: string, email: string, password: string, companyId: string) => Promise<{ error: string | null; needsEmailConfirmation: boolean }>;
+  signIn: (email: string, password: string, audience: 'attendee' | 'sponsor') => Promise<string | null>;
   resetPassword: (email: string) => Promise<string | null>;
   signOut: () => Promise<void>;
   toggleSaved: (sessionId: string) => Promise<void>;
@@ -33,15 +41,26 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
     const { data: profile } = await supabase
       .from('profiles')
-      .select('id, full_name, role')
+      .select('id, full_name, role, company_id, sponsor_companies(name)')
       .eq('id', currentSession.user.id)
       .maybeSingle();
+
+    const companyRelation = profile?.sponsor_companies as
+      | { name?: string }
+      | { name?: string }[]
+      | null
+      | undefined;
+    const companyName = Array.isArray(companyRelation)
+      ? companyRelation[0]?.name
+      : companyRelation?.name;
 
     setAccount({
       id: currentSession.user.id,
       fullName: profile?.full_name ?? currentSession.user.user_metadata.full_name ?? '',
       email: currentSession.user.email ?? '',
       role: profile?.role ?? 'attendee',
+      companyId: profile?.company_id ?? null,
+      companyName: companyName ?? null,
     });
 
     const { data: saved } = await supabase
@@ -85,9 +104,47 @@ export function AuthProvider({ children }: PropsWithChildren) {
       }
       return null;
     },
-    signIn: async (email, password) => {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      return error?.message ?? null;
+    registerSponsor: async (fullName, email, password, companyId) => {
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            full_name: fullName,
+            signup_type: 'sponsor',
+            sponsor_company_id: companyId,
+          },
+        },
+      });
+      if (error) return { error: error.message, needsEmailConfirmation: false };
+      return { error: null, needsEmailConfirmation: !data.session };
+    },
+    signIn: async (email, password, audience) => {
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) return error.message;
+
+      const { data: profile, error: profileError } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', data.user.id)
+        .maybeSingle();
+
+      if (profileError) {
+        await supabase.auth.signOut();
+        return profileError.message;
+      }
+
+      if (audience === 'sponsor' && profile?.role !== 'sponsor') {
+        await supabase.auth.signOut();
+        return 'Esta cuenta no está registrada como patrocinador. Usa el acceso para asistentes.';
+      }
+
+      if (audience === 'attendee' && profile?.role === 'sponsor') {
+        await supabase.auth.signOut();
+        return 'Esta cuenta pertenece a un patrocinador. Usa el acceso para patrocinadores.';
+      }
+
+      return null;
     },
     resetPassword: async (email) => {
       const { error } = await supabase.auth.resetPasswordForEmail(email);

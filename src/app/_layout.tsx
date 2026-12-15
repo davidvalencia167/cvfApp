@@ -10,6 +10,8 @@ export default function RootLayout() {
             <Stack screenOptions={{headerShown: false}}>
                 <Stack.Screen name="index"/>
                 <Stack.Screen name="login"/>
+                <Stack.Screen name="sponsor-login"/>
+                <Stack.Screen name="sponsor-register"/>
                 <Stack.Screen name="register"/>
                 <Stack.Screen name="(tabs)"/>
                 <Stack.Screen name="scan"/>
@@ -17,6 +19,8 @@ export default function RootLayout() {
                 <Stack.Screen name="report"/>
                 <Stack.Screen name="speakers"/>
                 <Stack.Screen name="legal"/>
+                <Stack.Screen name="sponsor"/>
+                <Stack.Screen name="admin-sponsors"/>
             </Stack>
         </AuthProvider>
     )

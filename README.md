@@ -60,6 +60,17 @@ This command will move the starter code to the **example** directory and create 
    npx expo start -c
    ```
 
+### Crear cuentas de patrocinadores
+
+1. Aplica las migraciones pendientes con `npx supabase db push --remote`, incluyendo `20261214000000_add_sponsor_accounts.sql` y `20261215010000_enable_sponsor_self_signup.sql`.
+2. Despliega nuevamente la función con `npx supabase functions deploy attendees --no-verify-jwt`.
+3. Inicia sesión en la app con una cuenta cuyo perfil tenga `role = 'admin'`.
+4. En **Mi perfil > Gestionar patrocinadores**, crea primero las empresas autorizadas.
+5. El patrocinador elige su empresa en **Acceso para patrocinadores > Crear cuenta**, registra su correo y contraseña e inicia sesión.
+6. La confirmación por correo depende de la configuración de autenticación de Supabase. Configúrala para exigir la verificación de correo antes del inicio de sesión.
+
+El registro no tiene aprobación ni código: cualquier persona puede crear una cuenta para una empresa ya registrada. Los patrocinadores solo consultan los contactos escaneados desde su propia cuenta; para evitar suplantaciones, limita las empresas de la lista a patrocinadores autorizados y exige verificación de correo.
+
 Solo las claves públicas `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_ANON_KEY` deben estar en la aplicación móvil. La `SUPABASE_SERVICE_ROLE_KEY` debe permanecer únicamente en los secretos de la Edge Function; nunca la agregues al `.env` de Expo ni al código de la app.
 
 ### Configurar envío de credenciales por correo
@@ -77,6 +88,31 @@ El backend envía el QR adjunto al correo del asistente mediante Resend. Para ha
 5. Guarda los secretos y realiza un registro de prueba con un correo al que puedas acceder. La pantalla de credencial indicará si el correo se envió.
 
 No pegues la clave en el código, en el `.env` de Expo ni en Git. La función devuelve `email_sent: false` si falta la clave o Resend rechaza el envío. El secreto se aplica directamente a las Edge Functions; no hace falta volver a desplegarlas.
+
+### Publicar grabaciones privadas
+
+Las grabaciones se muestran solo después de iniciar sesión. Los videos deben almacenarse en el bucket privado `recordings`; la app solicita al backend una URL firmada temporal (6 horas) para reproducir cada video. No subas videos a un bucket público ni pongas enlaces permanentes en la app.
+
+1. Aplica la migración `20261130000000_create_protected_recordings.sql` con `npx supabase db push --remote`.
+2. Despliega la función actualizada con `npx supabase functions deploy attendees --no-verify-jwt`.
+3. En Supabase **Storage**, abre el bucket privado `recordings` y carga cada archivo de video (MP4 recomendado). Conserva su ruta dentro del bucket.
+4. En **SQL Editor**, crea una fila por video publicado. Sustituye los valores de ejemplo por datos reales y la ruta exacta del archivo:
+
+   ```sql
+   insert into public.recordings (title, description, speaker, recorded_at, storage_path, published)
+   values (
+     'Título de la conferencia',
+     'Descripción breve',
+     'Nombre del ponente',
+     '2027-02-25',
+     'dia-1/sala-1/conferencia.mp4',
+     true
+   );
+   ```
+
+5. Inicia sesión en la app y abre **Grabaciones**. Solo filas con `published = true` aparecen en el catálogo.
+
+Las URL firmadas son temporales y pueden compartirse mientras estén vigentes; esto no es DRM ni evita la grabación de pantalla. No hay videos reales cargados en el proyecto todavía: la biblioteca permanecerá vacía hasta que la organización suba los archivos y publique sus metadatos.
 
 ## Learn more
 

@@ -53,8 +53,64 @@ export function checkInAttendee(token: string, room: RoomName) {
 
 export type LeadResult = { status: 'captured' | 'already'; full_name: string; company_name: string };
 
-export function captureLead(token: string, companyName: string) {
-  return callAttendees<LeadResult>('lead', { token, company_name: companyName });
+export function captureLead(token: string, companyName?: string) {
+  return callAttendees<LeadResult>('lead', {
+    token,
+    ...(companyName ? { company_name: companyName } : {}),
+  });
+}
+
+export type SponsorLead = {
+  id: string;
+  scanned_at: string;
+  full_name: string;
+  email: string;
+};
+
+export type SponsorLeadsResult = {
+  company_name: string;
+  leads: SponsorLead[];
+};
+
+export function getSponsorLeads() {
+  return callAttendees<SponsorLeadsResult>('sponsor-leads', {});
+}
+
+export type SponsorCompany = { id: string; name: string; active: boolean };
+export type SponsorUser = {
+  id: string;
+  full_name: string;
+  email: string;
+  company_id: string | null;
+  company_name: string | null;
+};
+
+export async function getSponsorAdminData() {
+  const result = await callAttendees<{ companies: SponsorCompany[]; sponsors: SponsorUser[] }>('admin-sponsors', {});
+  return result;
+}
+
+export async function getSponsorCompanies() {
+  const result = await callAttendees<{ companies: SponsorCompany[] }>('sponsor-companies', {});
+  return result.companies;
+}
+
+export function createSponsorCompany(name: string) {
+  return callAttendees<{ company: SponsorCompany }>('create-sponsor-company', { name });
+}
+
+export function createSponsorUser(
+  fullName: string,
+  email: string,
+  password: string,
+  companyId: string,
+) {
+  return callAttendees<{ sponsor: SponsorUser }>('create-sponsor', {
+    full_name: fullName,
+    email,
+    password,
+    company_id: companyId,
+  });
 }
 
 export type MeResult = { qr_token: string };
@@ -72,4 +128,24 @@ export type ReportResult = {
 
 export function getAttendanceReport() {
   return callAttendees<ReportResult>('report', {});
+}
+
+export type Recording = {
+  id: string;
+  title: string;
+  description: string | null;
+  speaker: string | null;
+  recorded_at: string | null;
+  duration_seconds: number | null;
+};
+
+export async function getRecordings() {
+  const result = await callAttendees<{ recordings: Recording[] }>('recordings', {});
+  return result.recordings;
+}
+
+export type RecordingPlayback = { url: string; expires_in: number };
+
+export function getRecordingPlayback(id: string) {
+  return callAttendees<RecordingPlayback>('recording-url', { id });
 }

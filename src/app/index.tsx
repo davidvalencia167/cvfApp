@@ -2,7 +2,7 @@ import { colors, radius, shadows, spacing, typography } from "@/constants/theme"
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from 'expo-linear-gradient';
 import { ArrowRight, CalendarDays, LockKeyhole } from 'lucide-react-native';
-import { useRouter } from "expo-router";
+import { useRouter, type Href } from "expo-router";
 import { useAuth } from "@/providers/AuthProvider";
 import { useEffect } from "react";
 
@@ -47,8 +47,12 @@ export default function WelcomeScreen() {
 
           <View style={styles.actions}>
               <Pressable style={({pressed}) => [styles.primaryButton, pressed && styles.pressed]} onPress={() => router.push('/login')}>
-                  <Text style={styles.primaryText}>Iniciar sesión</Text>
+                  <Text style={styles.primaryText}>Acceso para asistentes</Text>
                   <ArrowRight size={19} color={colors.textOnButton}/>
+              </Pressable>
+
+              <Pressable style={({pressed}) => [styles.sponsorButton, pressed && styles.pressed]} onPress={() => router.push('/sponsor-login' as Href)}>
+                  <Text style={styles.sponsorText}>Acceso para patrocinadores</Text>
               </Pressable>
 
               <Pressable style={({pressed}) => [styles.secondaryButton, pressed && styles.pressed]} onPress={() => router.push('/register')}>
@@ -87,6 +91,8 @@ const styles = StyleSheet.create({
   primaryText: { color: colors.textOnButton, fontSize: typography.body, fontWeight: '800' },
   secondaryButton: { height: 56, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
   secondaryText: { color: colors.text, fontSize: typography.body, fontWeight: '700' },
+  sponsorButton: { height: 56, borderRadius: radius.md, borderWidth: 1, borderColor: colors.goldDeep, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
+  sponsorText: { color: colors.gold, fontSize: typography.body, fontWeight: '700' },
   pressed: { opacity: 0.78, transform: [{ scale: 0.99 }] },
   disclaimer: { color: '#806F63', textAlign: 'center', fontSize: 11, lineHeight: 17, marginTop: spacing.lg },
 });

@@ -8,26 +8,41 @@ import { useState } from "react";
 
 
 
-const allItems: { label: string; description: string; icon: typeof CreditCard; route?: '/scan' | '/report' | '/badge' | '/legal'; staffOnly?: boolean }[] =
+const allItems: {
+    label: string;
+    description: string;
+    icon: typeof CreditCard;
+    route?: '/scan' | '/report' | '/badge' | '/legal' | '/sponsor' | '/admin-sponsors';
+    staffOnly?: boolean;
+    sponsorOnly?: boolean;
+    adminOnly?: boolean;
+}[] =
 [
     { label: 'Mi inscripción', description: 'Consulta tu estado de acceso', icon: CreditCard, route: '/badge' },
     { label: 'Mis certificados', description: 'Disponibles después del evento', icon: Award },
     { label: 'Historial de pagos', description: 'Sin movimientos registrados', icon: FileText },
     { label: 'Configuración', description: 'Preferencias de tu cuenta', icon: Settings, route: '/legal' },
     { label: 'Control de accesos', description: 'Escanea las credenciales QR', icon: ScanLine, route: '/scan', staffOnly: true },
-    { label: 'Reporte de asistencia', description: 'Consulta asistentes e ingresos', icon: FileText, route: '/report', staffOnly: true }
+    { label: 'Reporte de asistencia', description: 'Consulta asistentes e ingresos', icon: FileText, route: '/report', staffOnly: true },
+    { label: 'Escanear patrocinadores', description: 'Captura asistentes para tu empresa', icon: ScanLine, route: '/scan', sponsorOnly: true },
+    { label: 'Mis contactos', description: 'Consulta las personas que captaste', icon: FileText, route: '/sponsor', sponsorOnly: true },
+    { label: 'Gestionar patrocinadores', description: 'Crea empresas y usuarios de acceso', icon: Settings, route: '/admin-sponsors', adminOnly: true }
 ];
 
 export default function ProfileScreen() {   
 
     const router = useRouter();
     const { session, profile, signOut } = useAuth();
-    const items = allItems.filter((item) => !item.staffOnly || (profile?.role === 'staff' || profile?.role === 'admin'));
+    const items = allItems.filter((item) =>
+        (!item.staffOnly || profile?.role === 'staff' || profile?.role === 'admin') &&
+        (!item.sponsorOnly || profile?.role === 'sponsor') &&
+        (!item.adminOnly || profile?.role === 'admin')
+    );
     const name = profile?.fullName ?? 'Asistente del congreso';
     const email = profile?.email ?? session?.user.email ?? '';
     const [credentialError, setCredentialError] = useState<string | null>(null);
 
-    const openItem = async (route?: '/scan' | '/report' | '/badge' | '/legal') => {
+    const openItem = async (route?: '/scan' | '/report' | '/badge' | '/legal' | '/sponsor' | '/admin-sponsors') => {
         if (route === '/badge') {
             try {
                 const result = await getMyAttendee();
@@ -47,11 +62,17 @@ export default function ProfileScreen() {
         if (route === '/legal') {
             router.push('/legal' as Href);
         }
+        if (route === '/sponsor') {
+            router.push('/sponsor' as Href);
+        }
+        if (route === '/admin-sponsors') {
+            router.push('/admin-sponsors' as Href);
+        }
     };
 
     return(
         <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-            <Text style={styles.kicker}>CUENTA DEL ASISTENTE</Text>
+            <Text style={styles.kicker}>{profile?.role === 'sponsor' ? 'CUENTA DEL PATROCINADOR' : 'CUENTA DEL ASISTENTE'}</Text>
             <Text style={styles.title}>Mi perfil</Text>
             {!session && <View style={styles.error}><AlertCircle size={17} color={colors.terracottaLight}/>
                 <Text style={styles.errorText}>Inicia sesión para ver tu perfil personal.</Text></View>
