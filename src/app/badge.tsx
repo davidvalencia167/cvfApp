@@ -1,6 +1,7 @@
 import { colors, radius, spacing } from "@/constants/theme";
 import { BadgeResult, getBadge } from "@/lib/attendeeApi";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import type { Href } from "expo-router";
 import { AlertCircle, ArrowLeft, Mail, Printer } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -32,7 +33,7 @@ export default function BadgeScreen() {
 
     return(
         <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-            <Pressable style={styles.back} onPress={() => router.replace('/')}>
+            <Pressable style={styles.back} onPress={() => router.replace('/welcome' as Href)}>
                 <ArrowLeft size={22} color={colors.text}/>
             </Pressable>
 
